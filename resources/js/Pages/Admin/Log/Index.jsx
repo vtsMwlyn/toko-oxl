@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useCallback, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { Search, X } from 'lucide-react';
 import Pagination, { isNavigating } from '@/Components/Pagination';
 import axios from 'axios';
 
@@ -274,6 +275,7 @@ function LogCard({ log }) {
 
 export default function Index({ logs: initialLogs, filters }) {
     const [logs, setLogs] = useState(initialLogs);
+    const [search, setSearch] = useState(filters?.search ?? '');
     const [dateStart, setDateStart] = useState(filters?.date_start ?? '');
     const [dateEnd, setDateEnd] = useState(filters?.date_end ?? '');
     const isFirstRender = useRef(true);
@@ -288,17 +290,18 @@ export default function Index({ logs: initialLogs, filters }) {
         searchPending.current = true;
         const timer = setTimeout(() => {
             const params = {};
+            if (search.trim()) params.search = search.trim();
             if (dateStart) params.date_start = dateStart;
             if (dateEnd) params.date_end = dateEnd;
             router.get(route('admin.log.index'), params, { preserveState: true, preserveScroll: true });
             searchPending.current = false;
         }, 500);
         return () => { clearTimeout(timer); searchPending.current = false; };
-    }, [dateStart, dateEnd]);
+    }, [search, dateStart, dateEnd]);
 
     useEffect(() => {
         const doReload = () => {
-            if (document.visibilityState === 'hidden') return;
+            if (document.visibilityState === 'hidden' || isNavigating() || searchPending.current) return;
             axios.get(window.location.href, { headers: { 'X-Inertia': 'true' } })
                 .then(res => {
                     setLogs(res.data.props.logs);
@@ -314,11 +317,34 @@ export default function Index({ logs: initialLogs, filters }) {
         };
     }, []);
 
+    const hasFilters = Boolean(search.trim() || dateStart || dateEnd);
+
     return (
         <AuthenticatedLayout title="Log Aksi Sistem">
             <Head title="Log" />
 
-            <div className="w-full flex justify-end items-center mb-4">
+            <div className="w-full flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
+                <div className="relative w-full sm:w-80">
+                    <Search className="size-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                        type="text"
+                        placeholder="Cari aksi, produk, user, tanggal..."
+                        className="border-gray-300 rounded-md shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm w-full pl-9 pr-8"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                    />
+                    {search && (
+                        <button
+                            type="button"
+                            onClick={() => setSearch('')}
+                            className="text-gray-400 hover:text-gray-600 absolute right-2.5 top-1/2 -translate-y-1/2"
+                            aria-label="Hapus pencarian"
+                        >
+                            <X className="size-4" />
+                        </button>
+                    )}
+                </div>
+
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                     <input
                         type="date"
@@ -333,11 +359,11 @@ export default function Index({ logs: initialLogs, filters }) {
                         value={dateEnd}
                         onChange={e => setDateEnd(e.target.value)}
                     />
-                    {(dateStart || dateEnd) && (
+                    {hasFilters && (
                         <button
                             type="button"
-                            onClick={() => { setDateStart(''); setDateEnd(''); }}
-                            className="text-xs text-red-500 hover:text-red-700 ml-1 font-medium"
+                            onClick={() => { setSearch(''); setDateStart(''); setDateEnd(''); }}
+                            className="text-xs text-red-500 hover:text-red-700 ml-1 font-medium shrink-0"
                         >
                             Reset
                         </button>
@@ -347,16 +373,16 @@ export default function Index({ logs: initialLogs, filters }) {
 
             {logs.data.length === 0 ? (
                 <div className="text-center py-16 text-gray-400 text-sm">
-                    Belum ada log aksi.
+                    {hasFilters ? 'Tidak ada log yang cocok dengan filter.' : 'Belum ada log aksi.'}
                 </div>
             ) : (
                 <div className="flex flex-col gap-3">
                     {logs.data.map((log, index) => (
-                        <LogCard key={index} log={log} />
+                        <LogCard key={log.id ?? index} log={log} />
                     ))}
                 </div>
             )}
-            <Pagination paginator={logs} />
+            <Pagination paginator={logs} search={search.trim() || undefined} />
         </AuthenticatedLayout>
     );
 }
