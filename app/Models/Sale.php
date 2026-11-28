@@ -15,4 +15,15 @@ class Sale extends Model
     public function user(){
         return $this->belongsTo(User::class);
     }
+
+    public static function nextQueueNumber(string $date, ?int $excludeSaleId = null): int
+    {
+        $maxQueue = static::where('date', $date)
+            ->when($excludeSaleId, fn ($q) => $q->where('id', '!=', $excludeSaleId))
+            ->pluck('queue_number')
+            ->map(fn ($n) => (int) $n)
+            ->max();
+
+        return ($maxQueue ?? 0) + 1;
+    }
 }

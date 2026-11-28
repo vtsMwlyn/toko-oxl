@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\Variant;
 use App\Traits\DeductsStock;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -99,8 +100,6 @@ class SaleController extends Controller
             'discount'           => 'nullable|numeric|min:0',
         ]);
 
-        $lastSale = Sale::where('date', $validatedData['date'])->orderBy('time', 'desc')->first();
-
         // Guard: ensure requested Sell qty does not exceed stock minus reservations in other Draft sales
         $stockError = DraftReservationHelper::validateStockAvailability($validatedData['items'] ?? []);
         if ($stockError) {
@@ -115,7 +114,7 @@ class SaleController extends Controller
             'status'        => $validatedData['status'],
             'type'          => $validatedData['type'],
             'discount'      => $validatedData['discount'] ?? 0,
-            'queue_number'  => $lastSale ? ((int) $lastSale->queue_number + 1) : 1,
+            'queue_number'  => Sale::nextQueueNumber($validatedData['date']),
         ]);
 
         $this->syncItems($sale, $request->items ?? []);
@@ -173,19 +172,7 @@ class SaleController extends Controller
             return back()->withErrors(['items' => 'Stok tidak mencukupi: ' . $stockError])->withInput();
         }
 
-        // 1. Track sale field changes
-        $changes = ModelChangeLogger::getChanges($sale, $validatedData);
-
-        // 2. Track item changes BEFORE DB mutation
-        $itemChanges = SaleItemChangeLogger::diff(
-            $sale->items,
-            collect($validatedData['items'] ?? [])
-        );
-
-        // Merge
-        $changes = array_merge($changes, $itemChanges);
-
-        // 3. Lock fields for cashiers: date/time always, status only when already Fixed
+        // 1. Lock fields for cashiers: date/time always, status only when already Fixed
         if (Auth::user()->role !== 'Admin') {
             $validatedData['date'] = $sale->date;
             $validatedData['time'] = $sale->time;
@@ -193,6 +180,28 @@ class SaleController extends Controller
                 $validatedData['status'] = $sale->status;
             }
         }
+
+        // 2. If the sale's date changed, assign the next queue number for the target date
+        $dateChanged = Carbon::parse($sale->date)->toDateString() !== Carbon::parse($validatedData['date'])->toDateString();
+        $newQueueNumber = $dateChanged
+            ? Sale::nextQueueNumber(Carbon::parse($validatedData['date'])->toDateString(), $sale->id)
+            : $sale->queue_number;
+
+        if ($dateChanged) {
+            $validatedData['queue_number'] = $newQueueNumber;
+        }
+
+        // 3. Track sale field changes
+        $changes = ModelChangeLogger::getChanges($sale, $validatedData);
+
+        // 4. Track item changes BEFORE DB mutation
+        $itemChanges = SaleItemChangeLogger::diff(
+            $sale->items,
+            collect($validatedData['items'] ?? [])
+        );
+
+        // Merge
+        $changes = array_merge($changes, $itemChanges);
 
         $oldStatus = $sale->status;
         $newStatus = $validatedData['status'];
@@ -209,6 +218,7 @@ class SaleController extends Controller
             'status'        => $newStatus,
             'type'          => $validatedData['type'],
             'discount'      => $validatedData['discount'] ?? 0,
+            'queue_number'  => $newQueueNumber,
         ]);
 
         $sale->items()->delete();

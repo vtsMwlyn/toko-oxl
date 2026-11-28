@@ -43,8 +43,6 @@ class CashierController extends Controller
             'discount'           => 'nullable|numeric|min:0',
         ]);
 
-        $lastSale = Sale::where('date', Carbon::today()->format('Y-m-d'))->orderBy('time', 'desc')->first();
-
         // Guard: ensure requested Sell qty does not exceed stock minus reservations in other Draft sales
         $stockError = DraftReservationHelper::validateStockAvailability($validatedData['items'] ?? []);
         if ($stockError) {
@@ -59,7 +57,7 @@ class CashierController extends Controller
             'status'        => $validatedData['status'],
             'type'          => $validatedData['type'],
             'discount'      => $validatedData['discount'] ?? 0,
-            'queue_number'  => $lastSale ? ((int) $lastSale->queue_number + 1) : 1,
+            'queue_number'  => Sale::nextQueueNumber($validatedData['date']),
         ]);
 
         foreach ($validatedData['items'] as $item) {
