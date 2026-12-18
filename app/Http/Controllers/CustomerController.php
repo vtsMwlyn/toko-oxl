@@ -29,10 +29,7 @@ class CustomerController extends Controller
                 ->orderByDesc('time')
                 ->get()
                 ->map(fn($sale) => array_merge($sale->toArray(), [
-                    'total' => $sale->items->reduce(function ($carry, $item) {
-                        $subtotal = ($item->price - ($item->discount ?? 0)) * $item->qty;
-                        return $carry + ($item->type === 'Sell' ? $subtotal : -$subtotal);
-                    }, 0),
+                    'total' => $sale->calculateTotal(),
                 ]));
 
             return array_merge($customer->toArray(), [
@@ -83,10 +80,7 @@ class CustomerController extends Controller
             ->orderByDesc('time')
             ->get()
             ->map(fn($sale) => array_merge($sale->toArray(), [
-                'total' => $sale->items->reduce(function ($carry, $item) {
-                    $subtotal = ($item->price - ($item->discount ?? 0)) * $item->qty;
-                    return $carry + ($item->type === 'Sell' ? $subtotal : -$subtotal);
-                }, 0),
+                'total' => $sale->calculateTotal(),
             ]));
 
         return Inertia::render('Admin/Customer/Show', [

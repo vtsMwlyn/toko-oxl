@@ -29,23 +29,13 @@ class DashboardController extends Controller
             ->with('items')
             ->get();
 
-        $omzetToday = $salesToday->sum(fn($sale) =>
-            $sale->items->reduce(fn($c, $i) =>
-                $c + ($i->type === 'Sell' ? ($i->price - $i->discount) * $i->qty
-                                          : -(($i->price - $i->discount) * $i->qty))
-            , 0)
-        );
+        $omzetToday = $salesToday->sum(fn($sale) => $sale->calculateTotal());
 
         $omzetThisMonth = Sale::where('status', 'Fixed')
             ->where('date', '>=', $thisMonth)
             ->with('items')
             ->get()
-            ->sum(fn($sale) =>
-                $sale->items->reduce(fn($c, $i) =>
-                    $c + ($i->type === 'Sell' ? ($i->price - $i->discount) * $i->qty
-                                              : -(($i->price - $i->discount) * $i->qty))
-                , 0)
-            );
+            ->sum(fn($sale) => $sale->calculateTotal());
 
         // ── Last 7 days omzet (for sparkline/bar chart) ───────────────────────
         $last7Days = collect(range(6, 0))->map(fn($d) => today()->subDays($d)->toDateString());
@@ -59,12 +49,7 @@ class DashboardController extends Controller
         $omzetPerDay = $last7Days->map(fn($date) => [
             'date'  => $date,
             'label' => \Carbon\Carbon::parse($date)->isoFormat('D MMM'),
-            'total' => ($salesLast7->get($date) ?? collect())->sum(fn($sale) =>
-                $sale->items->reduce(fn($c, $i) =>
-                    $c + ($i->type === 'Sell' ? ($i->price - $i->discount) * $i->qty
-                                              : -(($i->price - $i->discount) * $i->qty))
-                , 0)
-            ),
+            'total' => ($salesLast7->get($date) ?? collect())->sum(fn($sale) => $sale->calculateTotal()),
         ])->values();
 
         // ── Recent fixed sales ────────────────────────────────────────────────
@@ -78,10 +63,7 @@ class DashboardController extends Controller
                 'date'          => $sale->date,
                 'time'          => $sale->time,
                 'customer_name' => $sale->customer_name,
-                'total'         => $sale->items->reduce(fn($c, $i) =>
-                    $c + ($i->type === 'Sell' ? ($i->price - $i->discount) * $i->qty
-                                              : -(($i->price - $i->discount) * $i->qty))
-                , 0),
+                'total'         => $sale->calculateTotal(),
             ]);
 
         return Inertia::render('Admin/Dashboard', [

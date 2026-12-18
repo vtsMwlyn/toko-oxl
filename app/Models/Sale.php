@@ -16,6 +16,14 @@ class Sale extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function calculateTotal(): float|int
+    {
+        return $this->items->reduce(function ($carry, $item) {
+            $subtotal = ($item->price - ($item->discount ?? 0)) * $item->qty;
+            return $carry + ($item->type === 'Sell' ? $subtotal : -$subtotal);
+        }, 0) - ($this->discount ?? 0);
+    }
+
     public static function nextQueueNumber(string $date, ?int $excludeSaleId = null): int
     {
         $maxQueue = static::where('date', $date)

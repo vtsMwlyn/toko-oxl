@@ -31,10 +31,7 @@ class SaleController extends Controller
         $to   = $request->input('to');
 
         $mapSale = fn ($sale) => array_merge($sale->toArray(), [
-            'total' => $sale->items->reduce(function ($carry, $item) {
-                $subtotal = ($item->price - ($item->discount ?? 0)) * $item->qty;
-                return $carry + ($item->type === 'Sell' ? $subtotal : -$subtotal);
-            }, 0) - ($sale->discount ?? 0),
+            'total'        => $sale->calculateTotal(),
             'cashier_name' => $sale->user?->name,
         ]);
 

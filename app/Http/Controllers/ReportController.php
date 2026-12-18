@@ -24,13 +24,7 @@ class ReportController extends Controller
             ->get();
 
         $omzetPerDay = $sales->groupBy('date')->map(function ($daySales, $date) {
-            $total = $daySales->sum(fn($sale) =>
-                $sale->items->reduce(fn($c, $i) =>
-                    $c + ($i->type === 'Sell'
-                        ?  ($i->price - $i->discount) * $i->qty
-                        : -(($i->price - $i->discount) * $i->qty))
-                , 0)
-            );
+            $total = $daySales->sum(fn($sale) => $sale->calculateTotal());
             return ['date' => $date, 'total' => $total];
         })->sortKeys()->values();
 
