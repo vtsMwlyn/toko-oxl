@@ -1,0 +1,12 @@
+# Aktifkan mod_rewrite
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Izinkan verifikasi SSL (.well-known) dan arahkan semua request lain ke /public
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Pastikan index.php yang dipakai ada di /public
+DirectoryIndex public/index.php
