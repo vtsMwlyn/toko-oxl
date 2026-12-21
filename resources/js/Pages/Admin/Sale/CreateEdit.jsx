@@ -92,12 +92,16 @@ export default function CreateEdit({ mode, isOpen, onClose, sale, products, cust
     }));
 
     const initialCustomerOption = sale?.customer_name
-        ? { value: sale.customer_name, label: sale.customer_name }
+        ? (customerOptions.find(o => o.value === sale.customer_name) ?? { value: sale.customer_name, label: sale.customer_name })
         : null;
 
     const [customerOption, setCustomerOption] = useState(initialCustomerOption);
 
-    const { data, setData, errors, setError } = useForm({
+    const isUnregisteredCustomer = Boolean(
+        customerOption && !customerOptions.some(o => o.value === customerOption.value)
+    );
+
+    const { data, setData, errors, setError, clearErrors } = useForm({
         date:          sale?.date          ?? new Date().toISOString().slice(0, 10),
         time:          sale?.time          ?? new Date().toTimeString().slice(0, 5),
         customer_name: sale?.customer_name ?? '',
@@ -114,6 +118,7 @@ export default function CreateEdit({ mode, isOpen, onClose, sale, products, cust
     function handleCustomerChange(option) {
         setCustomerOption(option ?? null);
         setData('customer_name', option?.value ?? '');
+        clearErrors('customer_name');
     }
 
     function handleItemSave(type, item) {
@@ -242,15 +247,18 @@ export default function CreateEdit({ mode, isOpen, onClose, sale, products, cust
                         <div className="grid gap-1">
                             <InputLabel value="Nama Pelanggan" required={false} />
                             <SelectInput
-                                creatable
                                 options={customerOptions}
                                 value={customerOption}
                                 onChange={handleCustomerChange}
                                 isClearable
-                                placeholder="Pilih pelanggan atau ketik nama..."
-                                formatCreateLabel={(val) => `Gunakan nama: "${val}"`}
+                                placeholder="Pilih pelanggan..."
                                 noOptionsMessage={() => 'Tidak ada pelanggan terdaftar'}
                             />
+                            {isUnregisteredCustomer && !errors.customer_name && (
+                                <p className="text-xs text-amber-600">
+                                    Pelanggan ini belum terdaftar. Pilih pelanggan terdaftar atau kosongkan sebelum menyimpan.
+                                </p>
+                            )}
                             <InputError message={errors.customer_name} />
                         </div>
 

@@ -215,16 +215,18 @@ function DateSalesModal({
     );
 }
 
-export default function Index({ today_sales: initialToday_sales, history_sales: initialHistory_sales, from: initialFrom, to: initialTo, products: initialProducts, customers }) {
+export default function Index({ today_sales: initialToday_sales, history_sales: initialHistory_sales, from: initialFrom, to: initialTo, products: initialProducts, customers: initialCustomers }) {
     const [today_sales, setToday_sales] = useState(initialToday_sales);
     const [history_sales, setHistory_sales] = useState(initialHistory_sales);
     const [products, setProducts] = useState(initialProducts);
+    const [customers, setCustomers] = useState(initialCustomers);
 
     useEffect(() => {
         setToday_sales(initialToday_sales);
         setHistory_sales(initialHistory_sales);
         setProducts(initialProducts);
-    }, [initialToday_sales, initialHistory_sales, initialProducts]);
+        setCustomers(initialCustomers);
+    }, [initialToday_sales, initialHistory_sales, initialProducts, initialCustomers]);
 
     const { auth } = usePage().props;
 
@@ -275,6 +277,7 @@ export default function Index({ today_sales: initialToday_sales, history_sales: 
                     setToday_sales(res.data.props.today_sales);
                     setHistory_sales(res.data.props.history_sales);
                     setProducts(res.data.props.products);
+                    setCustomers(res.data.props.customers);
                 })
                 .catch(console.error);
         };

@@ -31,7 +31,7 @@ class CashierController extends Controller
         $validatedData = $request->validate([
             'date'               => 'required|date',
             'time'               => 'required',
-            'customer_name'      => 'nullable|string|max:255',
+            'customer_name'      => 'nullable|string|max:255|exists:customers,name',
             'status'             => 'required|in:Draft,Fixed',
             'type'               => 'required|in:Offline,Online',
             'items'              => 'array',
@@ -41,6 +41,8 @@ class CashierController extends Controller
             'items.*.discount'   => 'nullable|numeric|min:0',
             'items.*.type'       => 'required|in:Sell,Return',
             'discount'           => 'nullable|numeric|min:0',
+        ], [
+            'customer_name.exists' => 'Pelanggan harus dipilih dari daftar pelanggan terdaftar.',
         ]);
 
         // Guard: ensure requested Sell qty does not exceed stock minus reservations in other Draft sales
@@ -53,7 +55,7 @@ class CashierController extends Controller
             'user_id'       => Auth::id(),
             'date'          => $validatedData['date'],
             'time'          => $validatedData['time'],
-            'customer_name' => $validatedData['customer_name'],
+            'customer_name' => $validatedData['customer_name'] ?? null,
             'status'        => $validatedData['status'],
             'type'          => $validatedData['type'],
             'discount'      => $validatedData['discount'] ?? 0,

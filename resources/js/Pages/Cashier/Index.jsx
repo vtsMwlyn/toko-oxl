@@ -389,7 +389,7 @@ export default function Index({ products: initialProducts, customers: initialCus
     const [showReturnSection, setShowReturnSection] = useState(false);
     const [hasPrinted,        setHasPrinted]        = useState(false);
 
-    const { data, setData, errors, setError, reset } = useForm({
+    const { data, setData, errors, setError, clearErrors, reset } = useForm({
         customer_name: '',
         status:        'Fixed',
         type:          'Offline',
@@ -448,6 +448,7 @@ export default function Index({ products: initialProducts, customers: initialCus
     function handleCustomerChange(option) {
         setCustomerOption(option);
         setData('customer_name', option?.value ?? '');
+        clearErrors('customer_name');
     }
 
     function addItem(type, item) {
@@ -663,7 +664,7 @@ export default function Index({ products: initialProducts, customers: initialCus
                                 onChange={handleCustomerChange}
                                 isClearable
                                 placeholder="Pilih pelanggan..."
-                                noOptionsMessage={() => 'Tidak ada pelanggan'}
+                                noOptionsMessage={() => 'Tidak ada pelanggan terdaftar'}
                             />
                             <InputError message={errors.customer_name} />
                         </div>
